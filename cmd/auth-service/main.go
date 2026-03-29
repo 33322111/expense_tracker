@@ -65,6 +65,7 @@ func main() {
 
 	tokenManager := jwtx.NewManager(cfg.jwtSecret, cfg.jwtTTL)
 	apiServer := authservice.NewServer(authdb.New(pool), tokenManager, logger)
+	apiServer.SetMetrics(authservice.NewPromMetrics(registry))
 
 	r := chi.NewRouter()
 	r.Use(middleware.CORS())

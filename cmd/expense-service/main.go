@@ -63,6 +63,7 @@ func main() {
 
 	tokenManager := jwtx.NewManager(cfg.jwtSecret, 24*time.Hour)
 	apiServer := expenseservice.NewServer(expensedb.New(pool))
+	apiServer.SetMetrics(expenseservice.NewPromMetrics(registry))
 
 	r := chi.NewRouter()
 	r.Use(middleware.CORS())

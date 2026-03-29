@@ -17,21 +17,33 @@ import (
 )
 
 type Server struct {
-	db expensedb.Querier
+	db      expensedb.Querier
+	metrics Metrics
 }
 
 func NewServer(db expensedb.Querier) *Server {
-	return &Server{db: db}
+	return &Server{
+		db:      db,
+		metrics: noopMetrics{},
+	}
+}
+
+func (s *Server) SetMetrics(metrics Metrics) {
+	if metrics != nil {
+		s.metrics = metrics
+	}
 }
 
 func (s *Server) ListExpenses(ctx context.Context, _ expenseapi.ListExpensesRequestObject) (expenseapi.ListExpensesResponseObject, error) {
 	userID, err := userIDFromContext(ctx)
 	if err != nil {
+		s.metrics.ObserveOperation("list", "unauthorized")
 		return expenseapi.ListExpenses401JSONResponse{Error: "unauthorized"}, nil
 	}
 
 	rows, err := s.db.ListExpensesByUser(ctx, toPgUUID(userID))
 	if err != nil {
+		s.metrics.ObserveOperation("list", "internal_error")
 		return nil, err
 	}
 
@@ -44,6 +56,8 @@ func (s *Server) ListExpenses(ctx context.Context, _ expenseapi.ListExpensesRequ
 		items = append(items, item)
 	}
 
+	s.metrics.ObserveOperation("list", "success")
+	s.metrics.ObserveListedItems(len(items))
 	return expenseapi.ListExpenses200JSONResponse{
 		Items: items,
 	}, nil
@@ -52,14 +66,17 @@ func (s *Server) ListExpenses(ctx context.Context, _ expenseapi.ListExpensesRequ
 func (s *Server) CreateExpense(ctx context.Context, request expenseapi.CreateExpenseRequestObject) (expenseapi.CreateExpenseResponseObject, error) {
 	userID, err := userIDFromContext(ctx)
 	if err != nil {
+		s.metrics.ObserveOperation("create", "unauthorized")
 		return expenseapi.CreateExpense401JSONResponse{Error: "unauthorized"}, nil
 	}
 	if request.Body == nil {
+		s.metrics.ObserveOperation("create", "invalid_request")
 		return expenseapi.CreateExpense400JSONResponse{Error: "request body is required"}, nil
 	}
 
 	input := request.Body
 	if err := validateCreate(input.Title, input.Amount, input.Category); err != nil {
+		s.metrics.ObserveOperation("create", "invalid_request")
 		return expenseapi.CreateExpense400JSONResponse{Error: err.Error()}, nil
 	}
 
@@ -71,20 +88,25 @@ func (s *Server) CreateExpense(ctx context.Context, request expenseapi.CreateExp
 		SpentAt:  toPgTime(input.SpentAt),
 	})
 	if err != nil {
+		s.metrics.ObserveOperation("create", "internal_error")
 		return nil, err
 	}
 
 	out, err := toAPIExpense(row)
 	if err != nil {
+		s.metrics.ObserveOperation("create", "internal_error")
 		return nil, err
 	}
 
+	s.metrics.ObserveOperation("create", "success")
+	s.metrics.ObserveCreatedAmount(out.Amount)
 	return expenseapi.CreateExpense201JSONResponse(out), nil
 }
 
 func (s *Server) GetExpense(ctx context.Context, request expenseapi.GetExpenseRequestObject) (expenseapi.GetExpenseResponseObject, error) {
 	userID, err := userIDFromContext(ctx)
 	if err != nil {
+		s.metrics.ObserveOperation("get", "unauthorized")
 		return expenseapi.GetExpense401JSONResponse{Error: "unauthorized"}, nil
 	}
 
@@ -94,25 +116,31 @@ func (s *Server) GetExpense(ctx context.Context, request expenseapi.GetExpenseRe
 	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
+			s.metrics.ObserveOperation("get", "not_found")
 			return expenseapi.GetExpense404JSONResponse{Error: "expense not found"}, nil
 		}
+		s.metrics.ObserveOperation("get", "internal_error")
 		return nil, err
 	}
 
 	out, err := toAPIExpense(row)
 	if err != nil {
+		s.metrics.ObserveOperation("get", "internal_error")
 		return nil, err
 	}
 
+	s.metrics.ObserveOperation("get", "success")
 	return expenseapi.GetExpense200JSONResponse(out), nil
 }
 
 func (s *Server) UpdateExpense(ctx context.Context, request expenseapi.UpdateExpenseRequestObject) (expenseapi.UpdateExpenseResponseObject, error) {
 	userID, err := userIDFromContext(ctx)
 	if err != nil {
+		s.metrics.ObserveOperation("update", "unauthorized")
 		return expenseapi.UpdateExpense401JSONResponse{Error: "unauthorized"}, nil
 	}
 	if request.Body == nil {
+		s.metrics.ObserveOperation("update", "invalid_request")
 		return expenseapi.UpdateExpense400JSONResponse{Error: "request body is required"}, nil
 	}
 
@@ -122,8 +150,10 @@ func (s *Server) UpdateExpense(ctx context.Context, request expenseapi.UpdateExp
 	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
+			s.metrics.ObserveOperation("update", "not_found")
 			return expenseapi.UpdateExpense404JSONResponse{Error: "expense not found"}, nil
 		}
+		s.metrics.ObserveOperation("update", "internal_error")
 		return nil, err
 	}
 
@@ -146,6 +176,7 @@ func (s *Server) UpdateExpense(ctx context.Context, request expenseapi.UpdateExp
 	}
 
 	if err := validateCreate(title, amount, category); err != nil {
+		s.metrics.ObserveOperation("update", "invalid_request")
 		return expenseapi.UpdateExpense400JSONResponse{Error: err.Error()}, nil
 	}
 
@@ -159,22 +190,28 @@ func (s *Server) UpdateExpense(ctx context.Context, request expenseapi.UpdateExp
 	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
+			s.metrics.ObserveOperation("update", "not_found")
 			return expenseapi.UpdateExpense404JSONResponse{Error: "expense not found"}, nil
 		}
+		s.metrics.ObserveOperation("update", "internal_error")
 		return nil, err
 	}
 
 	out, err := toAPIExpense(updated)
 	if err != nil {
+		s.metrics.ObserveOperation("update", "internal_error")
 		return nil, err
 	}
 
+	s.metrics.ObserveOperation("update", "success")
+	s.metrics.ObserveUpdatedAmount(out.Amount)
 	return expenseapi.UpdateExpense200JSONResponse(out), nil
 }
 
 func (s *Server) DeleteExpense(ctx context.Context, request expenseapi.DeleteExpenseRequestObject) (expenseapi.DeleteExpenseResponseObject, error) {
 	userID, err := userIDFromContext(ctx)
 	if err != nil {
+		s.metrics.ObserveOperation("delete", "unauthorized")
 		return expenseapi.DeleteExpense401JSONResponse{Error: "unauthorized"}, nil
 	}
 
@@ -183,12 +220,15 @@ func (s *Server) DeleteExpense(ctx context.Context, request expenseapi.DeleteExp
 		UserID: toPgUUID(userID),
 	})
 	if err != nil {
+		s.metrics.ObserveOperation("delete", "internal_error")
 		return nil, err
 	}
 	if affected == 0 {
+		s.metrics.ObserveOperation("delete", "not_found")
 		return expenseapi.DeleteExpense404JSONResponse{Error: "expense not found"}, nil
 	}
 
+	s.metrics.ObserveOperation("delete", "success")
 	return expenseapi.DeleteExpense204Response{}, nil
 }
 

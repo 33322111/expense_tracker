@@ -49,6 +49,14 @@ HTTP API с бизнес-CRUD:
 ### 2.2
 Метрики:
 - Prometheus endpoint `/metrics` в `auth-service` и `expense-service`.
+- Дополнительно добавлены бизнес-метрики:
+  - `expense_tracker_auth_service_business_registrations_total{result=...}`
+  - `expense_tracker_auth_service_business_logins_total{result=...}`
+  - `expense_tracker_auth_service_business_current_user_requests_total{result=...}`
+  - `expense_tracker_expense_service_business_operations_total{operation=...,result=...}`
+  - `expense_tracker_expense_service_business_created_amount_total`
+  - `expense_tracker_expense_service_business_updated_amount_total`
+  - `expense_tracker_expense_service_business_listed_items_total`
 
 ### 3.1
 CI/CD:
