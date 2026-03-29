@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Expense Tracker</title>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --card: #ffffff;
+      --text: #1d2939;
+      --muted: #667085;
+      --line: #d0d5dd;
+      --accent: #166534;
+      --accent-soft: #dcfce7;
+      --danger: #b42318;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Avenir Next", "Segoe UI", sans-serif;
+      background: radial-gradient(1200px 500px at 20% -10%, #e5f7eb, transparent), var(--bg);
+      color: var(--text);
+    }
+    .wrap {
+      max-width: 1020px;
+      margin: 32px auto;
+      padding: 0 16px 32px;
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 8px 20px rgba(16, 24, 40, 0.05);
+    }
+    h1, h2 {
+      margin: 0 0 12px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+    h1 { font-size: 22px; }
+    h2 { font-size: 18px; }
+    .row {
+      display: grid;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    label { font-size: 13px; color: var(--muted); }
+    input, button {
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      padding: 10px 12px;
+      font-size: 14px;
+      background: #fff;
+    }
+    button {
+      cursor: pointer;
+      border: 1px solid #14532d;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 600;
+      transition: 0.15s;
+    }
+    button:hover { filter: brightness(1.05); }
+    button.secondary {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--line);
+    }
+    .auth-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .docs-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .doc-link {
+      text-decoration: none;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      padding: 10px 12px;
+      font-size: 13px;
+      background: #fff;
+      color: var(--text);
+      text-align: center;
+      font-weight: 600;
+      transition: 0.15s;
+    }
+    .doc-link:hover {
+      border-color: #14532d;
+      color: #14532d;
+      background: #f6fff8;
+    }
+    .status {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: #fcfcfd;
+      font-size: 13px;
+      color: var(--muted);
+      min-height: 40px;
+      display: flex;
+      align-items: center;
+    }
+    .status.ok {
+      background: var(--accent-soft);
+      border-color: #86efac;
+      color: #14532d;
+    }
+    .status.err {
+      background: #fef3f2;
+      border-color: #fecdca;
+      color: var(--danger);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    th, td {
+      border-bottom: 1px solid var(--line);
+      padding: 10px 6px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th { color: var(--muted); font-weight: 600; font-size: 12px; letter-spacing: 0.4px; }
+    td.actions { width: 120px; }
+    .inline {
+      display: flex;
+      gap: 6px;
+    }
+    .inline button {
+      padding: 8px;
+      font-size: 12px;
+    }
+    .empty {
+      color: var(--muted);
+      font-size: 14px;
+      padding: 16px 0;
+    }
+    @media (max-width: 900px) {
+      .wrap { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <section class="card">
+    <h1>Expense Tracker</h1>
+
+    <div class="row">
+      <label for="email">Email</label>
+      <input id="email" type="email" placeholder="student@hse.ru" />
+    </div>
+    <div class="row">
+      <label for="password">Пароль</label>
+      <input id="password" type="password" placeholder="минимум 6 символов" />
+    </div>
+    <div class="auth-actions">
+      <button id="registerBtn">Регистрация</button>
+      <button id="loginBtn" class="secondary">Вход</button>
+    </div>
+    <div class="docs-actions">
+      <a class="doc-link" href="/auth/docs" target="_blank" rel="noopener noreferrer">Swagger Auth</a>
+      <a class="doc-link" href="/expenses/docs" target="_blank" rel="noopener noreferrer">Swagger Expense</a>
+    </div>
+
+    <div style="height:10px"></div>
+    <div id="authStatus" class="status">Не авторизован</div>
+
+    <div style="height:18px"></div>
+    <button id="logoutBtn" class="secondary">Выйти</button>
+  </section>
+
+  <section class="card">
+    <h2>Расходы</h2>
+
+    <div class="row">
+      <label for="title">Название</label>
+      <input id="title" type="text" placeholder="Кофе" />
+    </div>
+    <div class="row">
+      <label for="amount">Сумма</label>
+      <input id="amount" type="number" step="0.01" placeholder="350" />
+    </div>
+    <div class="row">
+      <label for="category">Категория</label>
+      <input id="category" type="text" placeholder="Еда" />
+    </div>
+    <div class="row">
+      <label for="spentAt">Дата и время</label>
+      <input id="spentAt" type="datetime-local" />
+    </div>
+    <button id="createBtn">Добавить расход</button>
+
+    <div style="height:16px"></div>
+    <div id="expensesState" class="status">Список пуст</div>
+
+    <div style="overflow:auto; margin-top:10px;">
+      <table>
+        <thead>
+        <tr>
+          <th>Название</th>
+          <th>Сумма</th>
+          <th>Категория</th>
+          <th>Дата</th>
+          <th>Действия</th>
+        </tr>
+        </thead>
+        <tbody id="expensesBody"></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script>
+  const state = {
+    token: localStorage.getItem("token") || "",
+    user: null,
+  };
+
+  const authStatus = document.getElementById("authStatus");
+  const expensesState = document.getElementById("expensesState");
+  const expensesBody = document.getElementById("expensesBody");
+
+  function setStatus(el, text, mode = "") {
+    el.textContent = text;
+    el.className = "status" + (mode ? " " + mode : "");
+  }
+
+  function api(path, options = {}) {
+    const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
+    if (state.token) headers.Authorization = `Bearer ${state.token}`;
+    return fetch(path, { ...options, headers });
+  }
+
+  async function authFlow(path) {
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value;
+
+    const res = await api(path, {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "Ошибка авторизации");
+
+    state.token = data.token;
+    state.user = data.user;
+    localStorage.setItem("token", state.token);
+    setStatus(authStatus, `Авторизован: ${state.user.email}`, "ok");
+    await loadExpenses();
+  }
+
+  async function loadMe() {
+    if (!state.token) {
+      setStatus(authStatus, "Не авторизован");
+      return;
+    }
+
+    const res = await api("/auth/v1/auth/me");
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      state.token = "";
+      state.user = null;
+      localStorage.removeItem("token");
+      setStatus(authStatus, data.error || "Токен устарел", "err");
+      return;
+    }
+
+    state.user = data;
+    setStatus(authStatus, `Авторизован: ${state.user.email}`, "ok");
+  }
+
+  function renderExpenses(items) {
+    expensesBody.innerHTML = "";
+    if (!items.length) {
+      const row = document.createElement("tr");
+      row.innerHTML = `<td class="empty" colspan="5">Пока нет записей</td>`;
+      expensesBody.appendChild(row);
+      return;
+    }
+
+    for (const item of items) {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${item.title}</td>
+        <td>${item.amount.toFixed(2)}</td>
+        <td>${item.category}</td>
+        <td>${new Date(item.spentAt).toLocaleString()}</td>
+        <td class="actions">
+          <div class="inline">
+            <button data-act="edit">Изм.</button>
+            <button data-act="del">Удал.</button>
+          </div>
+        </td>`;
+
+      tr.querySelector('[data-act="edit"]').addEventListener("click", () => editExpense(item));
+      tr.querySelector('[data-act="del"]').addEventListener("click", () => deleteExpense(item.id));
+      expensesBody.appendChild(tr);
+    }
+  }
+
+  async function loadExpenses() {
+    if (!state.token) {
+      renderExpenses([]);
+      setStatus(expensesState, "Нужно войти, чтобы увидеть расходы");
+      return;
+    }
+
+    const res = await api("/expenses/v1/expenses");
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setStatus(expensesState, data.error || "Не удалось загрузить расходы", "err");
+      return;
+    }
+
+    renderExpenses(data.items || []);
+    setStatus(expensesState, "Список обновлен", "ok");
+  }
+
+  async function createExpense() {
+    if (!state.token) {
+      setStatus(expensesState, "Сначала войди в аккаунт", "err");
+      return;
+    }
+
+    const title = document.getElementById("title").value.trim();
+    const amount = Number(document.getElementById("amount").value);
+    const category = document.getElementById("category").value.trim();
+    const spentAtRaw = document.getElementById("spentAt").value;
+    const spentAt = spentAtRaw ? new Date(spentAtRaw).toISOString() : new Date().toISOString();
+
+    const res = await api("/expenses/v1/expenses", {
+      method: "POST",
+      body: JSON.stringify({ title, amount, category, spentAt }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setStatus(expensesState, data.error || "Не удалось создать расход", "err");
+      return;
+    }
+
+    setStatus(expensesState, `Добавлено: ${data.title}`, "ok");
+    await loadExpenses();
+  }
+
+  async function editExpense(item) {
+    const title = prompt("Название", item.title);
+    if (title === null) return;
+    const amountRaw = prompt("Сумма", String(item.amount));
+    if (amountRaw === null) return;
+    const category = prompt("Категория", item.category);
+    if (category === null) return;
+
+    const res = await api(`/expenses/v1/expenses/${item.id}`, {
+      method: "PATCH",
+      body: JSON.stringify({
+        title: title.trim(),
+        amount: Number(amountRaw),
+        category: category.trim(),
+        spentAt: item.spentAt,
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setStatus(expensesState, data.error || "Не удалось обновить расход", "err");
+      return;
+    }
+
+    setStatus(expensesState, `Обновлено: ${data.title}`, "ok");
+    await loadExpenses();
+  }
+
+  async function deleteExpense(id) {
+    const res = await api(`/expenses/v1/expenses/${id}`, { method: "DELETE" });
+    if (res.status !== 204) {
+      const data = await res.json().catch(() => ({}));
+      setStatus(expensesState, data.error || "Не удалось удалить расход", "err");
+      return;
+    }
+    setStatus(expensesState, "Расход удален", "ok");
+    await loadExpenses();
+  }
+
+  document.getElementById("registerBtn").addEventListener("click", () =>
+    authFlow("/auth/v1/auth/register").catch(err => setStatus(authStatus, err.message, "err"))
+  );
+  document.getElementById("loginBtn").addEventListener("click", () =>
+    authFlow("/auth/v1/auth/login").catch(err => setStatus(authStatus, err.message, "err"))
+  );
+  document.getElementById("logoutBtn").addEventListener("click", () => {
+    state.token = "";
+    state.user = null;
+    localStorage.removeItem("token");
+    setStatus(authStatus, "Вы вышли из аккаунта");
+    loadExpenses();
+  });
+  document.getElementById("createBtn").addEventListener("click", () =>
+    createExpense().catch(err => setStatus(expensesState, err.message, "err"))
+  );
+
+  loadMe().then(loadExpenses);
+</script>
+</body>
+</html>

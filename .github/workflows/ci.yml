@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Generate API and DB code
+        run: go generate ./...
+
+      - name: Check generated files are committed
+        run: git diff --exit-code
+
+      - name: Run tests
+        run: go test ./...
+
+      - name: Build binaries
+        run: go build ./cmd/auth-service ./cmd/expense-service ./cmd/web

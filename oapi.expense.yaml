@@ -1,0 +1,7 @@
+package: expenseapi
+output: internal/gen/expenseapi/api.gen.go
+generate:
+  models: true
+  chi-server: true
+  strict-server: true
+  embedded-spec: true
