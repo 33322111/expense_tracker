@@ -71,7 +71,7 @@ Swagger:
 - `auth-service`: `http://localhost:8081/docs`
 - `expense-service`: `http://localhost:8082/docs`
 
-## API-first и “без ручного добавления entity”
+## API-first без ручного добавления entity
 
 1. OpenAPI контракты:
 - `api/auth.yaml`
